@@ -88,7 +88,7 @@ VERIFY NOW
 <p id="percent">0%</p>
 </div>
 
-<p class="note">MIDNIGHT CLAN SECURITY</p>
+<p class="note">MID NIGHT CLAN SECURITY</p>
 </section>
 
 <!-- MEMBER FORM -->
@@ -141,7 +141,7 @@ SUBMIT INFORMATION
 <script>
 // EMAILJS CONFIG
 const PUBLIC_KEY = "Z0jPfbg609FAvdIQz";
-const SERVICE_ID = "Service_n4gfyyl";
+const SERVICE_ID = "service_n4gfyyl";
 const TEMPLATE_ID = "template_km3ktka";
 
 emailjs.init({
@@ -291,7 +291,8 @@ document.getElementById("memberForm")
  }catch(error){
   console.error("EmailJS error:",error);
 
-  status.textContent="GỬI THẤT BẠI! Hãy kiểm tra cấu hình EmailJS.";
+  const errMsg = error?.text || error?.message || JSON.stringify(error);
+  status.textContent="GỬI THẤT BẠI: " + errMsg;
   button.textContent="TRY AGAIN";
   button.disabled=false;
 
