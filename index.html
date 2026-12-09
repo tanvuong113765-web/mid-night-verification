@@ -1,0 +1,308 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MID NIGHT VERIFICATION</title>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;padding:20px;
+ display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at top,#500b0b,#080808 70%);
+ font-family:Arial,sans-serif;color:white;
+}
+.container{
+ width:100%;max-width:450px;padding:28px;
+ background:#151111;border:1px solid #a51c1c;
+ border-radius:17px;box-shadow:0 0 30px #ff000033;
+}
+h1{text-align:center;color:#ff2929;
+ text-shadow:0 0 15px red;font-size:27px}
+.subtitle{text-align:center;color:#aaa;
+ letter-spacing:3px;font-size:11px;margin-bottom:30px}
+h3{text-align:center;color:#ff4545}
+p{text-align:center;color:#ccc;font-size:14px}
+.hidden{display:none!important}
+input{
+ width:100%;padding:14px;margin:8px 0;
+ background:#241919;color:white;
+ border:1px solid #633333;border-radius:8px;
+ outline:none;font-size:15px;
+}
+input:focus{border-color:#ff2929}
+button{
+ width:100%;padding:14px;margin-top:13px;
+ background:#c00000;color:white;border:0;
+ border-radius:8px;font-weight:bold;cursor:pointer;
+ font-size:15px;
+}
+button:disabled{opacity:.5;cursor:wait}
+button:hover:not(:disabled){background:#f00000}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);
+ gap:9px;margin:18px 0}
+.tile{
+ height:75px;display:flex;align-items:center;
+ justify-content:center;font-size:30px;
+ background:#281b1b;border:1px solid #633;
+ border-radius:8px;cursor:pointer;
+}
+.tile.selected{border:2px solid #ff2929;background:#571919}
+.progress-bg{
+ height:9px;background:#333;border-radius:20px;
+ overflow:hidden;margin-top:20px
+}
+#progress{
+ height:100%;width:0%;background:#ff2020;
+ transition:width .1s
+}
+.note{font-size:11px;color:#888}
+.success{color:#ff3333;font-weight:bold}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>MID NIGHT</h1>
+<div class="subtitle">VERIFICATION SYSTEM</div>
+
+<!-- ROBOT VERIFICATION -->
+<section id="verify">
+<h3>SECURITY CHECK</h3>
+<p>Hãy chọn tất cả biểu tượng màu đỏ.</p>
+
+<div class="tiles" id="tiles"></div>
+
+<button id="verifyBtn" onclick="verifyCaptcha()">
+VERIFY NOW
+</button>
+
+<div id="loading" class="hidden">
+<h3 id="loadingText">ANALYZING...</h3>
+<div class="progress-bg">
+<div id="progress"></div>
+</div>
+<p id="percent">0%</p>
+</div>
+
+<p class="note">MID NIGHT CLAN SECURITY</p>
+</section>
+
+<!-- MEMBER FORM -->
+<section id="register" class="hidden">
+<h3>✓ VERIFIED SUCCESSFULLY</h3>
+<p>MEMBER INFORMATION</p>
+
+<form id="memberForm">
+
+<input name="fullname"
+placeholder="1. Họ và tên" required maxlength="100">
+
+<input name="year" type="number"
+placeholder="2. Năm sinh"
+min="1900" max="2026" required>
+
+<input name="game"
+placeholder="3. Tên game" required maxlength="100">
+
+<input name="tiktok"
+placeholder="4. ID TikTok" required maxlength="100">
+
+<input name="zalo" type="tel"
+placeholder="5. Số Zalo (nếu có)" maxlength="20">
+
+<p class="note">
+Thông tin được gửi tới Gmail quản trị MID NIGHT CLAN.
+Số Zalo là thông tin không bắt buộc.
+</p>
+
+<button id="submitBtn" type="submit">
+SUBMIT INFORMATION
+</button>
+
+<p id="sendStatus" class="note"></p>
+</form>
+</section>
+
+<!-- SUCCESS -->
+<section id="done" class="hidden">
+<h2 class="success" style="text-align:center">
+✓ SUBMITTED SUCCESSFULLY
+</h2>
+<p>Thông tin đã được gửi thành công!</p>
+<p>WELCOME TO MID NIGHT CLAN</p>
+</section>
+
+</div>
+
+<script>
+// EMAILJS CONFIG
+const PUBLIC_KEY = "Z0jPfbg609FAvdIQz";
+const SERVICE_ID = "service_n4gfgyI";
+const TEMPLATE_ID = "template_km3ktka";
+
+emailjs.init({
+ publicKey: PUBLIC_KEY
+});
+
+// CAPTCHA
+let symbols=[];
+let selected=new Set();
+let busy=false;
+
+function createCaptcha(){
+ symbols=[];
+ selected.clear();
+
+ const colors=[
+  "🔴","🔴","🔴",
+  "🔵","🟢","🟡",
+  "🟣","🔵","🟢"
+ ];
+
+ for(let i=colors.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [colors[i],colors[j]]=[colors[j],colors[i]];
+ }
+
+ symbols=colors;
+ const tiles=document.getElementById("tiles");
+ tiles.innerHTML="";
+
+ symbols.forEach((symbol,index)=>{
+  const tile=document.createElement("div");
+  tile.className="tile";
+  tile.textContent=symbol;
+
+  tile.onclick=()=>{
+   if(busy)return;
+
+   if(selected.has(index)){
+    selected.delete(index);
+    tile.classList.remove("selected");
+   }else{
+    selected.add(index);
+    tile.classList.add("selected");
+   }
+  };
+
+  tiles.appendChild(tile);
+ });
+}
+
+// VERIFY CAPTCHA
+function verifyCaptcha(){
+ if(busy)return;
+
+ const correct=symbols
+  .map((s,i)=>s==="🔴"?i:-1)
+  .filter(i=>i!==-1);
+
+ const valid=
+  correct.length===selected.size &&
+  correct.every(i=>selected.has(i));
+
+ if(!valid){
+  alert("CAPTCHA KHÔNG CHÍNH XÁC!");
+  createCaptcha();
+  return;
+ }
+
+ busy=true;
+
+ document.getElementById("verifyBtn").disabled=true;
+ document.getElementById("tiles").classList.add("hidden");
+ document.getElementById("loading").classList.remove("hidden");
+
+ let progress=0;
+ const duration=5000+Math.random()*2000;
+ const start=Date.now();
+
+ const timer=setInterval(()=>{
+  progress=Math.min(100,(Date.now()-start)/duration*100);
+
+  document.getElementById("progress").style.width=progress+"%";
+  document.getElementById("percent").textContent=
+   Math.floor(progress)+"%";
+
+  if(progress>=100){
+   clearInterval(timer);
+
+   document.getElementById("loadingText").textContent=
+    "VERIFIED ✓";
+
+   setTimeout(()=>{
+    document.getElementById("verify").classList.add("hidden");
+    document.getElementById("register").classList.remove("hidden");
+    busy=false;
+   },700);
+  }
+ },50);
+}
+
+// SEND EMAIL
+document.getElementById("memberForm")
+.addEventListener("submit",async function(e){
+
+ e.preventDefault();
+ if(busy)return;
+
+ const form=this;
+ const data=new FormData(form);
+
+ const year=Number(data.get("year"));
+ const currentYear=new Date().getFullYear();
+
+ if(!Number.isInteger(year)||year<1900||year>currentYear){
+  alert("Năm sinh không hợp lệ!");
+  return;
+ }
+
+ busy=true;
+
+ const button=document.getElementById("submitBtn");
+ const status=document.getElementById("sendStatus");
+
+ button.disabled=true;
+ button.textContent="SENDING...";
+ status.textContent="Đang gửi thông tin đến Admin...";
+
+ const params={
+  fullname:data.get("fullname"),
+  year:String(year),
+  game:data.get("game"),
+  tiktok:data.get("tiktok"),
+  zalo:data.get("zalo")||"Không cung cấp"
+ };
+
+ try{
+  await emailjs.send(
+   SERVICE_ID,
+   TEMPLATE_ID,
+   params
+  );
+
+  document.getElementById("register").classList.add("hidden");
+  document.getElementById("done").classList.remove("hidden");
+
+ }catch(error){
+  console.error("EmailJS error:",error);
+
+  status.textContent="GỬI THẤT BẠI! Hãy kiểm tra cấu hình EmailJS.";
+  button.textContent="TRY AGAIN";
+  button.disabled=false;
+
+ }finally{
+  busy=false;
+ }
+});
+
+// START
+createCaptcha();
+</script>
+</body>
+</html>
